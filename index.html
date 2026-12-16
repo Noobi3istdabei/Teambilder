@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teambilder</title>
+<meta name="claude:search" content="Ein Werkzeug für Lehrkräfte, um im Sportunterricht schnell Teams zu bilden. Alle Schüler erscheinen als Kacheln, abwesende wischt man nach unten weg, dann bildet man gemischte, geschlechtergetrennte oder zufällige Teams nach Teamanzahl oder Gruppengröße. Paare, die nie zusammen sein sollen, schließt man per langem Drücken aus. Ähnlich wie Team-Shake- oder Gruppengenerator-Apps.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#1e9be0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Teambilder">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef5fa,#0b1726);--card:light-dark(#fff,#132a44);--ink:light-dark(#10223a,#e9f1f8);--mut:light-dark(#5b6f86,#9db0c4);--line:light-dark(#d5e2ec,#24405e);--sky:#1e9be0;--acc:#ff6a13;--bad:#e5383b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.05;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border-radius:12px;min-height:44px;padding:0 14px;background:var(--card);border:1px solid var(--line);font-weight:600}
+input,textarea{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.chip:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+.hint{color:var(--mut);font-size:14px;margin:0}
+.seg{display:flex;background:var(--line);padding:3px;border-radius:13px;gap:3px}.seg button{flex:1;border:0;background:transparent;padding:0 6px}.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px #0003}
+.g{font-size:12px;font-weight:700;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none}.g.m{background:#cfe8f8;color:#0d5a8a}.g.w{background:#ffe0cc;color:#a3410a}.g.d{background:#e4dcf5;color:#5b3d9a}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--sky);color:#fff;padding:16px 0}
+header .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header h1{font-size:34px;flex:1 1 auto}
+header select{min-height:44px;border-radius:12px;border:0;padding:0 10px;background:#fff;color:#10223a;font-weight:700;flex:1 1 140px}
+header button{background:#ffffff2e;border-color:#ffffff59;color:#fff}
+#stat{margin-top:10px;font-weight:600;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+#stat button{min-height:36px;padding:0 10px;font-size:14px}
+</style>
+<header><div class="wrap">
+<div class="row"><h1>Teambilder</h1><button id="bBackup">Sichern</button></div>
+<div class="row" style="margin-top:12px"><select id="cls" aria-label="Klasse wählen"></select><button id="bEdit">Klasse bearbeiten</button></div>
+<div id="stat"></div>
+</div></header>
+
+<style>
+main{padding:16px 0 20px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;margin-top:10px}
+.chip{display:flex;align-items:center;gap:6px;min-height:50px;padding:6px 10px;background:var(--card);border:1px solid var(--line);border-radius:12px;font-weight:600;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .15s,opacity .15s;cursor:grab}
+.chip .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x{font-size:12px;color:var(--bad);font-weight:700}
+.tray{padding:12px;border:2px dashed var(--line);border-radius:14px}
+.tray h3{font-size:18px;color:var(--mut)}
+.tray .list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tray .chip{opacity:.6;min-height:44px}.tray .n{text-decoration:line-through}
+#sick{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:20px;display:grid;gap:12px}
+.card h3{font-size:20px}
+.sl{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px 4px;margin-bottom:8px;box-shadow:0 2px 10px #0002}
+.sl label{display:block;text-align:center;font-size:15px}.sl label b{font:700 26px Outfit,sans-serif}
+.sl input{width:100%;height:44px;accent-color:var(--acc);padding:0;border:0;background:none}
+.trays{display:grid;gap:12px;margin-top:18px}
+#goBar{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(#0000,var(--bg) 35%)}
+.big{width:100%;background:var(--acc);color:#fff;border:0;font:700 22px Outfit,sans-serif;min-height:58px;border-radius:16px}
+</style>
+<main id="home"><div class="wrap">
+<p class="hint">Tippen oder nach unten wischen = fehlt heute. Lange drücken = Geschlecht &amp; „nie zusammen mit“.</p>
+<div id="grid"></div>
+<div class="trays">
+<div id="absent" class="tray" hidden><h3>Fehlt heute</h3><p class="hint">Ist morgen automatisch wieder da. Antippen holt sofort zurück.</p><div id="absList" class="list"></div></div>
+<div id="sick" class="tray" hidden><h3>Krank / länger weg</h3><p class="hint">Bleibt hier, bis du die Person antippst.</p><div id="sickList" class="list"></div></div>
+</div>
+<div class="card">
+<h3>Regeln</h3>
+<div class="seg" id="segMix"><button data-v="mixed">Gemischt</button><button data-v="sep">Getrennt m/w</button><button data-v="rand">Zufall</button></div>
+<p id="mixHint" class="hint"></p>
+</div>
+<div id="goBar"><div class="sl"><label for="nT" id="nLbl"></label><input type="range" id="nT" min="1" max="15" step="1" value="2"></div><button id="go" class="big">Teams bilden</button></div>
+</div></main>
+
+<style>
+#res{padding:16px 0 40px}
+.rbar{display:flex;gap:8px;flex-wrap:wrap}.rbar .big{flex:1 1 200px;width:auto}
+#resMsg{margin:10px 0 0;color:var(--bad);font-weight:600}
+#teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px;margin-top:14px}
+.team{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.th{background:var(--tc);color:var(--tf);padding:10px 14px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.th h3{font-size:26px}.th span{font-size:14px;font-weight:600}
+.tl{display:flex;flex-wrap:wrap;gap:6px;padding:10px}
+.mem{display:inline-flex;align-items:center;gap:6px;padding:0 10px 0 6px}
+.mem.sel{outline:3px solid var(--acc);outline-offset:1px}
+.mem.bad{background:color-mix(in srgb,var(--bad) 18%,var(--card));border-color:var(--bad)}
+</style>
+<section id="res" hidden><div class="wrap">
+<div class="rbar"><button id="again" class="big">Neu mischen</button><button id="back">Zurück</button></div>
+<p id="resMsg"></p>
+<p class="hint" style="margin-top:8px">Zwei Namen nacheinander antippen = tauschen.</p>
+<div id="teams"></div>
+</div></section>
+
+<style>
+#sheet{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:9}
+#sheet[hidden]{display:none}
+#panel{background:var(--card);width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px}
+#panel h2{font-size:28px}
+.lbl{font-weight:700;font-size:14px;display:grid;gap:4px}
+.pick{display:flex;flex-wrap:wrap;gap:6px}.pick button{min-height:40px;padding:0 12px}
+.pick button[aria-pressed=true]{background:var(--bad);border-color:var(--bad);color:#fff}
+.row2{display:flex;gap:8px;flex-wrap:wrap}.row2 button{flex:1 1 140px}
+.pri{background:var(--sky);border-color:var(--sky);color:#fff}.danger{color:var(--bad);border-color:var(--bad)}
+.tiny{min-height:36px;font-size:13px;font-weight:500;color:var(--mut);background:none;border-color:transparent;padding:0 8px}
+.tiny.danger{color:var(--bad);border-color:var(--bad)}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:10;max-width:90vw}
+</style>
+<div id="sheet" hidden><div id="panel" role="dialog" aria-modal="true"></div></div>
+<div id="toast" hidden></div>
+
+<script>
+{
+const K='teambilder-v1';
+const COL=[['Rot','#e53935','#fff'],['Blau','#1e88e5','#fff'],['Gelb','#fdd835','#222'],['Grün','#43a047','#fff'],['Orange','#fb8c00','#fff'],['Lila','#8e24aa','#fff'],['Weiß','#eceff1','#222'],['Schwarz','#222','#fff'],['Pink','#ec407a','#fff'],['Türkis','#00acc1','#fff'],['Grau','#78909c','#fff'],['Braun','#795548','#fff'],['Hellblau','#81d4fa','#123'],['Hellgrün','#aed581','#123'],['Beige','#d7c4a3','#222']];
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const newCls=name=>({id:uid(),name,students:[],absent:[],sick:[],never:[],absentDay:today()});
+const GN={m:'männlich',w:'weiblich',d:'divers/offen'};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let S=null,result=null,sel=null;
+
+function sample(){
+  const L='Mia w,Ben m,Emma w,Leon m,Sofia w,Finn m,Hanna w,Paul m,Lina w,Noah m,Ella w,Elias m,Clara w,Jonas m,Lea w,Luis m,Marie w,Felix m,Lara w,Tim m,Nele w,Max m,Ida d,Emil m'.split(',').map(x=>x.split(' '));
+  const st=L.map(([n,g])=>({id:uid(),name:n,g}));
+  return {...newCls('Beispielklasse'),students:st,never:[[st[1].id,st[3].id]]};
+}
+const cls=()=>S.classes.find(c=>c.id===S.cur);
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+function start(d){
+  S=d&&d.S&&d.S.classes?d.S:null;result=d&&d.result||null;
+  if(!S){try{S=JSON.parse(localStorage.getItem(K))}catch(e){S=null}}
+  if(!S||!Array.isArray(S.classes)||!S.classes.length){const c=sample();S={classes:[c],cur:c.id,n:2,mix:'mixed'}}
+  if(S.mode){if(S.mode!=='teams')S.n=2;delete S.mode}
+  if(!cls())S.cur=S.classes[0].id;
+  render();
+}
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3200)}
+
+function fix(c){c.sick=c.sick||[];c.absent=c.absent||[];if(c.absentDay!==today()){c.absent=[];c.absentDay=today()}}
+const present=c=>{const ab=new Set([...c.absent,...c.sick]);return c.students.filter(s=>!ab.has(s.id))};
+const maxTeams=n=>Math.max(1,Math.floor(n/2));
+const teamCount=n=>!n?0:Math.min(S.n,maxTeams(n));
+function updSlider(n){
+  const mx=maxTeams(n);S.n=Math.max(1,Math.min(S.n,mx));const s=$('nT');s.max=mx;s.value=S.n;s.disabled=mx<2;
+  const k=teamCount(n);const lo=k?Math.floor(n/k):0,hi=k?Math.ceil(n/k):0;
+  $('nLbl').innerHTML=`<b>${S.n} Team${S.n>1?'s':''}</b>${k?` · je ${lo===hi?lo:lo+'–'+hi} Personen`:''}`;
+}
+
+function render(){
+  const c=cls();fix(c);save();
+  $('cls').innerHTML=S.classes.map(k=>`<option value="${esc(k.id)}"${k.id===S.cur?' selected':''}>${esc(k.name)}</option>`).join('');
+  const ab=new Set(c.absent),sk=new Set(c.sick),pres=present(c),abs=c.students.filter(s=>ab.has(s.id)&&!sk.has(s.id)),sick=c.students.filter(s=>sk.has(s.id));
+  const cnt=g=>pres.filter(s=>s.g===g).length;
+  $('stat').innerHTML=`<span>${pres.length} da</span><span>${cnt('m')} m · ${cnt('w')} w${cnt('d')?' · '+cnt('d')+' d':''}</span>${abs.length?`<span>${abs.length} fehlen</span>`:''}${sick.length?`<span>${sick.length} krank</span>`:''}${abs.length?'<button id="allIn">Alle da</button>':''}`;
+  const nv=id=>c.never.filter(p=>p.includes(id)).length;
+  const chip=s=>`<div class="chip" data-id="${esc(s.id)}" tabindex="0"><span class="g ${s.g}">${s.g}</span><span class="n">${esc(s.name)}</span>${nv(s.id)?`<span class="x" title="Ausschlüsse">✕${nv(s.id)}</span>`:''}</div>`;
+  $('grid').innerHTML=pres.map(chip).join('')||'<p class="hint">Noch niemand da – über „Klasse bearbeiten“ Namen einfügen.</p>';
+  $('absent').hidden=!abs.length;$('absList').innerHTML=abs.map(chip).join('');
+  $('sick').hidden=!sick.length;$('sickList').innerHTML=sick.map(chip).join('');
+  for(const b of $('segMix').children)b.setAttribute('aria-pressed',b.dataset.v===S.mix);
+  $('mixHint').textContent={mixed:'Jungen und Mädchen werden gleichmäßig auf alle Teams verteilt.',sep:'Reine Jungen- und Mädchenteams; „d“ wird flexibel zugeteilt.',rand:'Komplett zufällig, nur die Teamgrößen werden ausgeglichen.'}[S.mix];
+  updSlider(pres.length);
+  $('home').hidden=!!result;$('res').hidden=!result;
+  if(result)renderRes();
+}
+
+/* --- Gesten auf den Kacheln --- */
+let pd=null;
+document.addEventListener('pointerdown',e=>{
+  const ch=e.target.closest('.chip');if(!ch||!$('sheet').hidden)return;
+  pd={ch,id:ch.dataset.id,x:e.clientX,y:e.clientY,abs:!!ch.closest('.tray'),moved:false,long:false};
+  try{ch.setPointerCapture(e.pointerId)}catch(_){}
+  pd.t=setTimeout(()=>{if(pd&&!pd.moved){pd.long=true;try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}openPerson(pd.id)}},480);
+});
+document.addEventListener('pointermove',e=>{
+  if(!pd)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y;
+  if(Math.abs(dx)>8||Math.abs(dy)>8){pd.moved=true;clearTimeout(pd.t)}
+  if(pd.moved&&!pd.abs&&dy>0){pd.ch.style.transform=`translateY(${Math.min(dy,70)}px)`;pd.ch.style.opacity=1-Math.min(dy,90)/150}
+});
+function endP(e,cancel){
+  if(!pd)return;clearTimeout(pd.t);const p=pd;pd=null;p.ch.style.transform='';p.ch.style.opacity='';
+  if(cancel||p.long)return;
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;
+  if(!p.abs&&(!p.moved||(dy>45&&Math.abs(dx)<dy)))setAbs(p.id,true);
+  else if(p.abs&&(!p.moved||dy<-30))setAbs(p.id,false);
+}
+document.addEventListener('pointerup',e=>endP(e));
+document.addEventListener('pointercancel',e=>endP(e,true));
+document.addEventListener('contextmenu',e=>{const ch=e.target.closest('.chip');if(ch){e.preventDefault();if($('sheet').hidden)openPerson(ch.dataset.id)}});
+document.addEventListener('keydown',e=>{const ch=e.target.closest&&e.target.closest('.chip');if(!ch)return;
+  if(e.key==='Enter'){e.preventDefault();openPerson(ch.dataset.id)}
+  if(e.key===' '){e.preventDefault();setAbs(ch.dataset.id,!ch.closest('.tray'))}});
+function setStatus(id,st){const c=cls();fix(c);c.absent=c.absent.filter(x=>x!==id);c.sick=c.sick.filter(x=>x!==id);if(st==='abs')c.absent.push(id);if(st==='sick')c.sick.push(id);save()}
+const status=(c,id)=>c.sick.includes(id)?'sick':c.absent.includes(id)?'abs':'da';
+function setAbs(id,v){setStatus(id,v?'abs':'da');render()}
+
+/* --- Sheet --- */
+function sheet(html){$('panel').innerHTML=html;$('sheet').hidden=false}
+function close(){$('sheet').hidden=true;render()}
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
+
+function openPerson(id){
+  const c=cls(),s=c.students.find(x=>x.id===id);if(!s)return;
+  const isN=o=>c.never.some(p=>p.includes(id)&&p.includes(o));
+  const st=status(c,id);
+  sheet(`<h2>${esc(s.name)}</h2>
+  <div class="seg" id="pS">${[['da','Da'],['abs','Fehlt heute'],['sick','Krank']].map(([v,l])=>`<button data-v="${v}" aria-pressed="${st===v}">${l}</button>`).join('')}</div>
+  <p class="hint">„Fehlt heute“ ist morgen automatisch wieder da. „Krank“ bleibt, bis du es zurücknimmst.</p>
+  <label class="lbl">Name<input id="pName" value="${esc(s.name)}" autocomplete="off"></label>
+  <div class="lbl">Geschlecht</div><div class="seg" id="pG">${['m','w','d'].map(g=>`<button data-v="${g}" aria-pressed="${s.g===g}">${GN[g]}</button>`).join('')}</div>
+  <div class="lbl">Nie im Team mit <span class="hint">– antippen (rot = ausgeschlossen)</span></div>
+  <div class="pick" id="pN">${c.students.filter(o=>o.id!==id).map(o=>`<button data-id="${esc(o.id)}" aria-pressed="${isN(o.id)}">${esc(o.name)}</button>`).join('')}</div>
+  <button id="pOk" class="pri">Fertig</button>
+  <div style="text-align:right;margin-top:14px"><button id="pDel" class="tiny">Aus Klasse entfernen</button></div>`);
+  $('pS').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setStatus(id,b.dataset.v);for(const x of $('pS').children)x.setAttribute('aria-pressed',x===b)});
+  $('pName').addEventListener('input',e=>{s.name=e.target.value.trim()||s.name;save()});
+  $('pG').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;s.g=b.dataset.v;for(const x of $('pG').children)x.setAttribute('aria-pressed',x===b);save()});
+  $('pN').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const o=b.dataset.id;
+    if(isN(o))c.never=c.never.filter(p=>!(p.includes(id)&&p.includes(o)));else c.never.push([id,o]);
+    b.setAttribute('aria-pressed',isN(o));save()});
+  $('pDel').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Nochmal tippen = endgültig entfernen';b.classList.add('danger');return}
+    c.students=c.students.filter(x=>x.id!==id);c.absent=c.absent.filter(x=>x!==id);c.sick=c.sick.filter(x=>x!==id);c.never=c.never.filter(p=>!p.includes(id));result=null;close()});
+  $('pOk').addEventListener('click',close);
+}
+
+function parseNames(txt){
+  return txt.split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>{
+    const m=l.match(/^(.*?)[\s,;\t]+\(?(m|w|d|f|j)\)?$/i);
+    let g='d',n=l;if(m){n=m[1].trim();g={m:'m',j:'m',w:'w',f:'w',d:'d'}[m[2].toLowerCase()]}
+    return {id:uid(),name:n,g};
+  });
+}
+function openClass(isNew){
+  const c=cls();
+  sheet(`<h2>${isNew?'Neue Klasse':'Klasse bearbeiten'}</h2>
+  <label class="lbl">Name der Klasse<input id="cName" value="${esc(c.name)}" autocomplete="off"></label>
+  <label class="lbl">Namen hinzufügen – eine Person pro Zeile, Geschlecht dahinter
+  <textarea id="cAdd" rows="7" placeholder="Lena w&#10;Tom m&#10;Alex d"></textarea></label>
+  <p class="hint">Tipp: Liste aus Excel/Schulverwaltung einfügen. Ohne Kürzel steht die Person auf „d“ – per langem Drücken änderbar. Vornamen oder Kürzel reichen.</p>
+  <button id="cAddB" class="pri">Hinzufügen</button>
+  <div class="row2"><button id="cNew">+ Weitere Klasse</button><button id="cDel" class="danger">Klasse löschen</button></div>
+  <button id="cOk">Fertig</button>`);
+  $('cName').addEventListener('input',e=>{c.name=e.target.value.trim()||'Klasse';save()});
+  $('cAddB').addEventListener('click',()=>{const add=parseNames($('cAdd').value);if(!add.length)return;c.students.push(...add);$('cAdd').value='';toast(add.length+' hinzugefügt');save()});
+  $('cNew').addEventListener('click',()=>{const n=newCls('Neue Klasse');S.classes.push(n);S.cur=n.id;result=null;save();openClass(true)});
+  $('cDel').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich „'+c.name+'“ löschen?';return}
+    S.classes=S.classes.filter(k=>k.id!==c.id);if(!S.classes.length)S.classes.push(newCls('Neue Klasse'));S.cur=S.classes[0].id;result=null;close()});
+  $('cOk').addEventListener('click',close);
+}
+function openBackup(){
+  sheet(`<h2>Sichern &amp; übertragen</h2>
+  <p class="hint">Alle Daten liegen nur hier im Browser dieses Geräts. Nichts wird an einen Server geschickt. Zum Sichern oder für ein anderes Gerät: Text kopieren und z. B. in einer Notiz ablegen.</p>
+  <button id="bCopy" class="pri">Alle Klassen als Text kopieren</button>
+  <label class="lbl">Sicherung einfügen (ersetzt alle Klassen hier)<textarea id="bIn" rows="5"></textarea></label>
+  <label class="lbl">…oder Datei wählen<input id="bFile" type="file" accept=".json,.txt,application/json,text/plain"></label>
+  <div class="row2"><button id="bLoad">Einlesen</button><button id="bOk">Fertig</button></div>`);
+  const txt=JSON.stringify({teambilder:1,classes:S.classes});
+  $('bCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(txt);toast('Kopiert')}catch(e){$('bIn').value=txt;$('bIn').select();toast('Text steht unten – bitte manuell kopieren')}});
+  $('bFile').addEventListener('change',async e=>{const f=e.target.files[0];if(f)$('bIn').value=await f.text()});
+  $('bLoad').addEventListener('click',()=>{try{const d=JSON.parse($('bIn').value);if(!Array.isArray(d.classes)||!d.classes.length)throw 0;
+    S.classes=d.classes.map(c=>({id:String(c.id||uid()),name:String(c.name||'Klasse'),students:(c.students||[]).map(s=>({id:String(s.id),name:String(s.name),g:['m','w','d'].includes(s.g)?s.g:'d'})),absent:(c.absent||[]).map(String),absentDay:String(c.absentDay||''),sick:(c.sick||[]).map(String),never:(c.never||[]).map(p=>[String(p[0]),String(p[1])])}));
+    S.cur=S.classes[0].id;result=null;toast('Eingelesen');close()}catch(e){toast('Das sieht nicht nach einer Sicherung aus.')}});
+  $('bOk').addEventListener('click',close);
+}
+
+/* --- Teams bilden --- */
+function deal(list,T){for(const p of list){const m=Math.min(...T.map(t=>t.length));const c=T.filter(t=>t.length===m);c[Math.random()*c.length|0].push(p)}}
+function build(P,k,mix){
+  const T=Array.from({length:k},()=>[]);const by=g=>shuffle(P.filter(s=>s.g===g));
+  if(mix==='rand')deal(shuffle(P),T);
+  else if(mix==='mixed'){deal(by('m'),T);deal(by('w'),T);deal(by('d'),T)}
+  else{const M=by('m'),W=by('w');let km=Math.round(k*M.length/(M.length+W.length));km=Math.max(1,Math.min(k-1,km));deal(M,T.slice(0,km));deal(W,T.slice(km));deal(by('d'),T)}
+  return T;
+}
+function cost(T,nv){let c=0;for(const t of T){const ids=new Set(t.map(s=>s.id));for(const[a,b]of nv)if(ids.has(a)&&ids.has(b))c++}return c}
+function improve(T,nv,mix){
+  let c=cost(T,nv);if(!c||T.length<2)return c;
+  for(let it=0;it<3000&&c>0;it++){
+    const i=Math.random()*T.length|0,j=Math.random()*T.length|0;if(i===j||!T[i].length||!T[j].length)continue;
+    const a=Math.random()*T[i].length|0,b=Math.random()*T[j].length|0,A=T[i][a],B=T[j][b];
+    if(mix!=='rand'&&A.g!==B.g)continue;
+    T[i][a]=B;T[j][b]=A;const n=cost(T,nv);if(n<=c)c=n;else{T[i][a]=A;T[j][b]=B}
+  }
+  return c;
+}
+function generate(){
+  const c=cls(),P=present(c);if(P.length<2)return toast('Zu wenige anwesend.');
+  const k=teamCount(P.length);let mix=S.mix,msg='';
+  if(mix==='sep'&&(k<2||!P.some(s=>s.g==='m')||!P.some(s=>s.g==='w'))){mix='mixed';msg='Getrennt geht hier nicht (nur ein Team oder nur ein Geschlecht da) – gemischt gebildet. '}
+  const ids=new Set(P.map(s=>s.id)),nv=c.never.filter(([a,b])=>ids.has(a)&&ids.has(b));
+  let best=null;
+  for(let t=0;t<80;t++){const T=build(P,k,mix),r=improve(T,nv,mix);if(!best||r<best.c){best={T,c:r};if(!r)break}}
+  if(best.c)msg+=best.c+(best.c>1?' Ausschlüsse ließen':' Ausschluss ließ')+' sich nicht erfüllen (rot markiert).';
+  result={teams:best.T.map(t=>t.map(s=>s.id)),msg};sel=null;render();window.scrollTo({top:0});
+}
+function renderRes(){
+  const c=cls(),by=Object.fromEntries(c.students.map(s=>[s.id,s]));
+  const bad=new Set();for(const t of result.teams)for(const[a,b]of c.never)if(t.includes(a)&&t.includes(b)){bad.add(a);bad.add(b)}
+  $('teams').innerHTML=result.teams.map((t,i)=>{const[nm,bg,fg]=COL[i%COL.length];const ms=t.map(id=>by[id]).filter(Boolean);
+    const cm=ms.filter(s=>s.g==='m').length,cw=ms.filter(s=>s.g==='w').length;
+    return `<div class="team" style="--tc:${bg};--tf:${fg}"><div class="th"><h3>Team ${nm}</h3><span>${ms.length} · ${cm} m / ${cw} w</span></div><div class="tl">${ms.map(s=>`<button class="mem${sel===s.id?' sel':''}${bad.has(s.id)?' bad':''}" data-id="${esc(s.id)}"><span class="g ${s.g}">${s.g}</span>${esc(s.name)}</button>`).join('')}</div></div>`}).join('');
+  $('resMsg').textContent=result.msg||'';$('resMsg').hidden=!result.msg;
+}
+$('teams').addEventListener('click',e=>{
+  const b=e.target.closest('.mem');if(!b)return;const id=b.dataset.id;
+  if(!sel||sel===id){sel=sel===id?null:id;return render()}
+  const T=result.teams,ti=T.findIndex(t=>t.includes(sel)),tj=T.findIndex(t=>t.includes(id));
+  if(ti===tj){sel=id;return render()}
+  T[ti][T[ti].indexOf(sel)]=id;T[tj][T[tj].indexOf(id)]=sel;sel=null;result.msg='';render();
+});
+
+/* --- Bedienelemente --- */
+$('cls').addEventListener('change',e=>{S.cur=e.target.value;result=null;render()});
+$('bEdit').addEventListener('click',()=>openClass(false));
+$('bBackup').addEventListener('click',openBackup);
+$('stat').addEventListener('click',e=>{if(e.target.id==='allIn'){cls().absent=[];render()}});
+$('nT').addEventListener('input',e=>{S.n=+e.target.value;updSlider(present(cls()).length);save()});
+$('segMix').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.mix=b.dataset.v;render()});
+$('go').addEventListener('click',generate);
+$('again').addEventListener('click',generate);
+$('back').addEventListener('click',()=>{result=null;sel=null;render()});
+
+window.claude?.hot?.snapshot(()=>({S,result}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+</body></html>
